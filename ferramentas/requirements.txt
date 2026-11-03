@@ -1,0 +1,10 @@
+# análise + render — sem torch
+scenedetect[opencv-headless]
+numpy
+librosa
+soundfile
+pillow
+# transcrição (modelo turbo ~1,6 GB baixa no 1º uso)
+faster-whisper
+# separação de voz (MDX-Net em ONNX; já vem com o faster-whisper, fica explícito)
+onnxruntime
