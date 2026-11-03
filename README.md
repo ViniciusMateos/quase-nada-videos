@@ -1,0 +1,49 @@
+# Quase Nada Vídeos
+
+Edição de vídeo com IA: você entrega o bruto, umas referências de edição que
+curte e o pedido; o Claude Code devolve o mp4 pronto pra postar, cortado,
+legendado, com zoom, música e mixagem no padrão de Reels/TikTok/Shorts.
+
+- **Plano e fases:** [PLANO.md](PLANO.md)
+- **Pesquisa de campo (ferramentas, padrões de mercado, licenças):** [PESQUISA.md](PESQUISA.md)
+
+## Pastas
+
+| Pasta | O que vai nela | Quem mexe |
+|---|---|---|
+| `01-brutos/<nome-do-video>/` | Gravações originais, do jeito que saíram do celular ou da câmera | você |
+| `02-referencias/<estilo>/` | Vídeos de exemplo de um estilo + `notas.md` (modelo em `_modelo-notas.md`). A análise grava `estilo.json` aqui | você (vídeos e notas), Claude (`estilo.json`) |
+| `03-pedidos/<nome-do-video>.md` | O que você quer naquele vídeo (modelo em `_modelo.md`) | você |
+| `04-assets/` | Material reutilizável: `musicas/`, `sfx/`, `fontes/`, `luts/`, `logos/`, `overlays/`, `broll/` | você |
+| `05-trabalho/<nome-do-video>/` | Intermediários: transcrição, análises, proxies, plano, prévias, memória do projeto | Claude (ao entregar, apaga os pesados e deixa só JSON/MD) |
+| `06-saida/<nome-do-video>/` | Entrega: `final.mp4` pronto pra postar + `final-sem-musica.mp4` | Claude |
+| `ferramentas/` | Scripts Python do pipeline (análise, transcrição, separação de voz, encaixe do ao vivo, render, QA) | Claude |
+| `skill/` | A skill `editar-video` (SKILL.md) que vai pro `~/.claude/skills/` | Claude |
+
+Use o **mesmo `<nome-do-video>`** em `01-brutos`, `03-pedidos`, `05-trabalho` e
+`06-saida`. Ex.: `2026-11-08-drop-36`. No modo `show`, a música de fundo vai na
+pasta dos brutos com nome começando por `musica` (ex.: `musica.mp3`).
+
+## Ferramentas prontas
+
+Venv em `ferramentas/.venv` (`pip install -r ferramentas/requirements.txt`).
+
+| Comando | O que faz |
+|---|---|
+| `python ferramentas/analisar_referencia.py 02-referencias/<estilo>` | mede cortes, ataques, flashes, movimento, cor e janela de cada referência; grava `analise/` e `estilo.json` |
+| `python ferramentas/analisar_musica.py <musica> <saida.json> --png mapa.png` | BPM, batidas, compassos, seções (calmo/médio/forte), ataques fortes e subidas |
+| `python ferramentas/analisar_brutos.py 01-brutos/<video> 05-trabalho/<video>` | nota por segundo de cada clipe + folha de quadros; avisa HDR, câmera lenta e rotação |
+| `python ferramentas/grade_batida.py <musica> <saida.json>` | grade de tempo fixa medida na bateria (colcheia, fase, semínima): onde os cortes encaixam |
+| `python ferramentas/separar_voz.py <musica> <pasta>` | separa `voz.wav` e `instrumental.wav` (MDX-Net em ONNX, CPU; modelo de 64 MB baixa no 1º uso) |
+| `python ferramentas/transcrever.py <arquivo> <saida.json> [--musica]` | letra ou fala com tempo de cada palavra (faster-whisper turbo, local); letra de música: rodar na `voz.wav` |
+| `python ferramentas/encaixar_ao_vivo.py <musica> <letra.json> <clipe> <fala.json> <saida.json> --grade grade.json` | acha o ao vivo da mesma música (letra acha, bateria crava compasso a compasso) e lista as tomadas sincronizáveis |
+| `python ferramentas/alinhar_ao_vivo.py <musica> 01-brutos/<video> <saida.json>` | versão antiga por harmonia (falhou em show filmado no celular; prefira a de cima) |
+| `python ferramentas/renderizar.py 05-trabalho/<video>/plano.json [--previa]` | monta o mp4 a partir do plano: cortes, zoom, stutter, filmadora, grade, cor de filme, textos, música + ao vivo + efeitos sonoros, -14 LUFS |
+| `python ferramentas/qa_cortes.py <video.mp4> [--colcheia P]` | QA: cortes achados na imagem x batida medida no áudio do próprio mp4 |
+
+A skill `editar-video` (fluxo completo, formato do plano e armadilhas) fica em
+`skill/editar-video/` e é copiada pra `~/.claude/skills/editar-video/`. Editar
+sempre a do projeto e copiar de novo.
+
+No git vai só estrutura, ferramentas, regras e padrões. Brutos, referências, pedidos, assets (menos as fontes),
+`05-trabalho`, `06-saida` e o modelo de separação de voz ficam fora (ver `.gitignore`).
