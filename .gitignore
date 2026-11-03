@@ -1,0 +1,42 @@
+# mídia pesada não vai pro git
+*.mp4
+*.mov
+*.m4v
+*.mkv
+*.webm
+*.avi
+*.mxf
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.heic
+
+# conteúdo fica fora: no git vai só estrutura, ferramentas, regras e padrões
+01-brutos/*
+!01-brutos/.gitkeep
+02-referencias/*
+!02-referencias/.gitkeep
+!02-referencias/_modelo-notas.md
+03-pedidos/*
+!03-pedidos/_modelo.md
+04-assets/*/*
+!04-assets/*/.gitkeep
+!04-assets/fontes/*.ttf
+!04-assets/fontes/LICENCAS.md
+
+# gerados
+05-trabalho/*
+06-saida/*
+!05-trabalho/.gitkeep
+!06-saida/.gitkeep
+
+# ambiente
+.venv/
+node_modules/
+__pycache__/
+.env
+
+# modelos baixados (separação de voz)
+ferramentas/modelos/
