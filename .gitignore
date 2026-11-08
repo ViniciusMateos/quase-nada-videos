@@ -19,6 +19,11 @@
 02-referencias/*
 !02-referencias/.gitkeep
 !02-referencias/_modelo-notas.md
+!02-referencias/_modelo-folha.md
+# a folha de estilo aprovada é regra (vai pro git); os vídeos e análises não
+!02-referencias/*/
+02-referencias/*/*
+!02-referencias/*/folha.md
 03-pedidos/*
 !03-pedidos/_modelo.md
 04-assets/*/*
