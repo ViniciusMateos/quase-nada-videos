@@ -12,7 +12,7 @@ legendado, com zoom, música e mixagem no padrão de Reels/TikTok/Shorts.
 | Pasta | O que vai nela | Quem mexe |
 |---|---|---|
 | `01-brutos/<nome-do-video>/` | Gravações originais, do jeito que saíram do celular ou da câmera | você |
-| `02-referencias/<estilo>/` | Vídeos de exemplo de um estilo + `notas.md` (modelo em `_modelo-notas.md`). A análise grava `estilo.json` aqui | você (vídeos e notas), Claude (`estilo.json`) |
+| `02-referencias/<estilo>/` | Vídeos de exemplo de um estilo (ou só os links), `notas.md` e a **folha de estilo aprovada** `folha.md` (modelo em `_modelo-folha.md`). A análise grava `estilo.json` aqui | você (links, vídeos, notas), Claude (`estilo.json`, `folha.md` pra você aprovar) |
 | `03-pedidos/<nome-do-video>.md` | O que você quer naquele vídeo (modelo em `_modelo.md`) | você |
 | `04-assets/` | Material reutilizável: `musicas/`, `sfx/`, `fontes/`, `luts/`, `logos/`, `overlays/`, `broll/` | você |
 | `05-trabalho/<nome-do-video>/` | Intermediários: transcrição, análises, proxies, plano, prévias, memória do projeto | Claude (ao entregar, apaga os pesados e deixa só JSON/MD) |
@@ -38,12 +38,16 @@ Venv em `ferramentas/.venv` (`pip install -r ferramentas/requirements.txt`).
 | `python ferramentas/transcrever.py <arquivo> <saida.json> [--musica]` | letra ou fala com tempo de cada palavra (faster-whisper turbo, local); letra de música: rodar na `voz.wav` |
 | `python ferramentas/encaixar_ao_vivo.py <musica> <letra.json> <clipe> <fala.json> <saida.json> --grade grade.json` | acha o ao vivo da mesma música (letra acha, bateria crava compasso a compasso) e lista as tomadas sincronizáveis |
 | `python ferramentas/alinhar_ao_vivo.py <musica> 01-brutos/<video> <saida.json>` | versão antiga por harmonia (falhou em show filmado no celular; prefira a de cima) |
+| `python ferramentas/baixar_referencias.py <estilo> <links...>` | baixa as referências por link (yt-dlp; Instagram fica listado pro Playwright) e anota de onde veio cada uma |
+| `python ferramentas/achar_origem_audio.py <edit.mp4> 01-brutos/<video>` | quando ele manda um edit dele como base: de qual bruto (e de que ponto) veio cada segundo do som |
+| `python ferramentas/storyboard.py 05-trabalho/<video>/plano.json` | storyboard pra aprovar antes do render: cena por cena com o quadro de verdade, o texto da tela e o que acontece |
 | `python ferramentas/renderizar.py 05-trabalho/<video>/plano.json [--previa]` | monta o mp4 a partir do plano: cortes, zoom, stutter, filmadora, grade, cor de filme, textos, música + ao vivo + efeitos sonoros, -14 LUFS |
 | `python ferramentas/qa_cortes.py <video.mp4> [--colcheia P]` | QA: cortes achados na imagem x batida medida no áudio do próprio mp4 |
+| `ferramentas/motion/node_modules/.bin/hyperframes render --format mov` | motion (cards, ícones, títulos) em HTML/GSAP com HyperFrames; o MOV sai com transparência e entra no plano via `sobrepor` (instalar: `cd ferramentas/motion && npm i`) |
 
 A skill `editar-video` (fluxo completo, formato do plano e armadilhas) fica em
 `skill/editar-video/` e é copiada pra `~/.claude/skills/editar-video/`. Editar
 sempre a do projeto e copiar de novo.
 
-No git vai só estrutura, ferramentas, regras e padrões. Brutos, referências, pedidos, assets (menos as fontes),
+No git vai só estrutura, ferramentas, regras e padrões (inclusive as folhas de estilo aprovadas). Brutos, referências, pedidos, assets (menos as fontes),
 `05-trabalho`, `06-saida` e o modelo de separação de voz ficam fora (ver `.gitignore`).

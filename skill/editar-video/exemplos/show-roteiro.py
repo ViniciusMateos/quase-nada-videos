@@ -1,4 +1,9 @@
-"""Roteiro do edit "Tons de Marrom" (Ryan Fidelis, Sesc Pompeia 10/09/2026) — v3.
+"""Roteiro do edit "Tons de Marrom" (Ryan Fidelis, Sesc Pompeia 10/09/2026) — v4.
+
+v4 = v3 aprovada + motion do HyperFrames em 4 momentos (o resto igual): "tons de
+MARROM" letra a letra, a conversa do "por favor não me liga mais" digitada e
+enviada no tempo do canto, "nada, mais nada" em neon e a assinatura do fecho.
+A v3 aprovada fica em roteiro-v3.py.
 
 Gera plano.json pro renderizar.py. Retorno da v2: "tá muito simples" -> v3 com
 mais edição (troca de ângulo, zoom, motion, efeito), mais legenda com fonte
@@ -68,6 +73,7 @@ def vivo(take, m):
 
 def sinc(take, k, **x):
     """Plano do ao vivo sincronizado (boca batendo) começando na semínima k."""
+    x.setdefault('nota', f'{take}: ao vivo sincronizado, boca batendo')
     return (k, VIVO, vivo(take, corte(k) + INI), x)
 
 
@@ -143,12 +149,20 @@ CORTES = [
 ]
 
 
+# nome de cada cena no storyboard (semínima onde ela começa)
+CENAS = [(0, 'Abertura: setlist'), (41, 'De ouvir teu som'), (45, 'Solidão'), (47, 'Tudo que eu fiz'),
+         (51, 'O dia fica cinza'), (55, 'Flores em tons de marrom'), (57, 'Perdendo o meu chão'), (60, 'Subida'),
+         (61, 'Refrão ao vivo: o que eu vi'), (65, 'Tanto fez, tanto faz'), (68, 'B.O. deixa pra depois'),
+         (73, 'Por favor não me liga mais'), (77, 'Voltar atrás'), (81, 'Não vale mais'), (83, 'Nada, mais nada'),
+         (85, 'Fecho: banda agradecendo')]
+
+
 def planos():
     out = []
     for i, (k, fonte, ini, extra) in enumerate(CORTES):
         t = 0.0 if k is None else corte(k)
         t1 = corte(CORTES[i + 1][0]) if i + 1 < len(CORTES) else DUR
-        p = dict(t=round(t, 4), d=round(t1 - t, 4), **extra)
+        p = dict(t=round(t, 4), d=round(t1 - t, 4), cena=[n for k0, n in CENAS if (k or 0) >= k0][-1], **extra)
         if fonte == 'grade':
             p['tipo'] = 'grade'
             # cada faixa no quadro da sua colcheia (-1 ms: o arredondamento não empurra 1 quadro)
@@ -188,8 +202,7 @@ TEXTOS = [
     tx(46.48, corte(55), 'CINZA', ANTON, 280, [0.5, 0.5], cor='#C9C9C9', anim='escala', vazado=True, tremer=4),
     tx(47.30, corte(57), 'e as flores em', 'PinyonScript-Regular.ttf', 150, [0.5, 0.355], anim='subir', contorno=1,
        cor_contorno='#3A2414'),
-    tx(48.58, corte(57), 'tons de', IS, 150, [0.5, 0.45]),
-    tx(48.86, corte(57), 'MARROM', ANTON, 250, [0.5, 0.56], cor=AMBAR, brilho='#7A3E12'),
+    # "tons de MARROM": motion (camada 'marrom')
     tx(50.40, corte(59), 'me sinto perdendo', 'Archivo-Italic[wdth,wght].ttf', 86, [0.5, 0.68], anim='deslizar', peso=800, largura=100),
     tx(51.42, corte(61), 'O MEU CHÃO', MARKER, 140, [0.5, 0.77], cor=AMARELO, tremer=7),
     # refrão
@@ -206,24 +219,33 @@ TEXTOS = [
     tx(68.36, corte(79), 'VOLTAR ATRÁS', ANTON, 165, [0.5, 0.44], anim='deslizar', de='direita'),
     tx(69.76, palavra(71.04), 'tudo que falou', IS, 110, [0.5, 0.34], anim='subir'),
     tx(71.04, corte(83), 'NÃO VALE MAIS', ANTON, 150, [0.5, 0.72], cor=AMARELO, anim='escala'),
-    tx(72.32, palavra(73.56), 'NADA', NEON, 230, [0.5, 0.5], brilho=AMBAR),
-    tx(73.56, corte(86), 'MAIS', NEON, 190, [0.5, 0.42], cor=AMARELO, brilho='#7A3E12', saida='sumir'),
-    tx(73.90, corte(86), 'NADA', NEON, 230, [0.5, 0.55], brilho=AMBAR, saida='sumir'),
-    dict(t=corte(86), d=round(DUR - corte(86), 3), texto='Ryan Fidelis', fonte='PinyonScript-Regular.ttf', tam=150,
-         cor='#F7EBDD', pos=[0.5, 0.835], anim='subir', sombra=True),
-    dict(t=corte(86.5), d=round(DUR - corte(86.5), 3), texto='S E S C   P O M P E I A   ·   1 0 . 0 9 . 2 0 2 6',
-         fonte='Oswald[wght].ttf', peso=500, tam=34, cor='#E8DCCB', pos=[0.5, 0.905], anim='subir'),
+    # "nada, mais nada" (neon) e a assinatura do fecho: motion (camadas 'neon' e 'assinatura')
     dict(t=corte(78), d=round(corte(79) - corte(78), 3), texto='<< REW', fonte=VHS, tam=104, cor='#F2F2EE',
          pos=[0.22, 0.14], anim='piscar', sombra=True),
 ]
 
-# "por favor não me liga mais": mensagem que se escreve junto com o canto
-_msg = [(64.62, 'por'), (64.96, 'por favor'), (65.40, 'por favor não'), (65.86, 'por favor não me'),
-        (66.14, 'por favor não me liga'), (66.64, 'por favor não me liga mais')]
-for i, (m, s) in enumerate(_msg):
-    fim = palavra(_msg[i + 1][0]) if i + 1 < len(_msg) else corte(77)
-    TEXTOS.append(dict(t=palavra(m), d=round(fim - palavra(m), 3), texto=s, fonte=PESADA, tam=66,
-                       cor='#161616', caixa='#F4F4F2', margem=0.45, pos=[0.5, 0.76], anim='corte'))
+# ---------------------------------------------------------------- motion (v4, HyperFrames)
+# Cada bloco é uma composição em motion-src/compositions/<bloco>.html (gerada pelo motion.py com
+# estes tempos, relativos ao início do bloco) e entra como camada com transparência.
+_por_favor = [(64.62, 'por'), (64.96, 'favor'), (65.40, 'não'), (65.86, 'me'), (66.14, 'liga'), (66.64, 'mais')]
+MOTION = {
+    'marrom': dict(t=palavra(48.58), fim=corte(57), marcas={'tons': palavra(48.58), 'de': palavra(48.68),
+                                                            'marrom': palavra(48.86)}),
+    # a conversa: digita no tempo do canto, envia no fim do "mais"
+    'mensagem': dict(t=round(palavra(64.62) - 0.3, 3), fim=round(corte(78) + 0.25, 3),
+                     marcas={**{f'p{i}': palavra(m) for i, (m, _) in enumerate(_por_favor)}, 'envia': round(palavra(66.64) + 0.42, 3)},
+                     palavras=[w for _, w in _por_favor]),
+    'neon': dict(t=palavra(72.32), fim=corte(86), marcas={'nada1': palavra(72.32), 'apaga1': round(palavra(73.56) - 0.08, 3),
+                                                          'mais': palavra(73.56), 'nada2': palavra(73.90)}),
+    'assinatura': dict(t=corte(86), fim=DUR, marcas={'nome': corte(86), 'local': corte(86.5)}),
+}
+for b in MOTION.values():  # tempos relativos ao início do bloco
+    b['d'] = round(b['fim'] - b['t'], 3)
+    b['marcas'] = {k: round(v - b['t'], 3) for k, v in b['marcas'].items()}
+CAMADAS = [dict(fonte=f'05-trabalho/2026-11-03-show-rnb/motion/{nome}.mov', t=b['t'], d=b['d'], ini=0)
+           for nome, b in MOTION.items()]
+(AQUI / 'motion-tempos.json').write_text(json.dumps(dict(fps=FPS, blocos=MOTION), ensure_ascii=False, indent=1),
+                                        encoding='utf-8')
 
 
 def pulso(k, forca, d=0.22):
@@ -312,7 +334,8 @@ LOOK = dict(contraste=1.15, pretos=10, teto=246, quente=0.55, sombras_frias=0.35
             grao=0.035, grao_tam=1.7, vinheta=0.38)
 
 plano = dict(nome='2026-11-03-show-rnb', brutos='01-brutos/2026-11-03-show-rnb', saida='06-saida/2026-11-03-show-rnb/final.mp4',
-             w=1080, h=1920, fps=FPS, dur=DUR, look=LOOK, planos=planos(), textos=TEXTOS, efeitos=EFEITOS, audio=AUDIO)
+             w=1080, h=1920, fps=FPS, dur=DUR, look=LOOK, planos=planos(), textos=TEXTOS, camadas=CAMADAS, efeitos=EFEITOS,
+             audio=AUDIO)
 (AQUI / 'plano.json').write_text(json.dumps(plano, ensure_ascii=False, indent=1), encoding='utf-8')
 print(f'dur {DUR}s, {len(plano["planos"])} planos, {len(TEXTOS)} textos, {len(EFEITOS)} efeitos')
 for p in plano['planos']:

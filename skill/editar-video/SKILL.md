@@ -1,6 +1,6 @@
 ---
 name: editar-video
-description: Edita vídeo do Vinicius do bruto ao mp4 pronto pra postar (Reels/TikTok), no projeto Quase Nada Vídeos. Use quando ele pedir pra editar/montar/fazer um vídeo, edit, aftermovie, recap de show, ou mandar brutos + música + referências. Modo show (música manda) está pronto; vlog/falado/brecho seguem o mesmo esqueleto.
+description: Edita vídeo do Vinicius do bruto ao mp4 pronto pra postar (Reels/TikTok), no projeto Quase Nada Vídeos. Use quando ele pedir pra editar/montar/fazer um vídeo, edit, aftermovie, recap de show, mandar brutos + música + referências, ou mandar links de vídeos pra aprender/travar um estilo de edição (folha de estilo). Mostra storyboard pra aprovar antes do render. Modo show (música manda) está pronto; vlog/falado/brecho seguem o mesmo esqueleto.
 ---
 
 # editar-video
@@ -9,8 +9,16 @@ Projeto: `c:/estudassao/quasenada-softwarehouse/projetos/quase-nada-videos/`
 (abaixo, caminhos relativos a ele). Entrega: `06-saida/<video>/final.mp4` +
 `final-sem-musica.mp4`. Nada de editor/XML: ajuste é por texto e re-render.
 
-**Antes de tudo, leia `PREFERENCIAS.md`** (vale pra todo vídeo) e, se houver,
-`03-pedidos/<video>.md` e `02-referencias/<estilo>/notas.md`.
+**Antes de tudo, leia `PREFERENCIAS.md`** (vale pra todo vídeo), a **folha de
+estilo aprovada** `02-referencias/<estilo>/folha.md` (show: `show-acelerado/folha.md`)
+e, se houver, `03-pedidos/<video>.md` e `02-referencias/<estilo>/notas.md`.
+
+O ciclo é o de um editor de verdade:
+1. estilo travado numa folha que ele aprovou;
+2. bruto na pasta;
+3. **storyboard pra ele aprovar antes do render**;
+4. mp4 pronto;
+5. ajuste por texto ("deixa o título maior") e re-render.
 
 Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
 `C:\yt-dlp` (`export PATH="/c/yt-dlp:$PATH"` no bash).
@@ -26,9 +34,77 @@ Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
 | `transcrever.py <arq> <json> [--ini --fim] [--musica]` | letra/fala com tempo por palavra (faster-whisper turbo, CPU). Letra: rodar na `voz.wav` |
 | `encaixar_ao_vivo.py <musica> <letra.json> <clipe> <fala.json> <json> --grade` | **ao vivo da mesma música**: letra acha o trecho, bateria crava compasso a compasso; lista as "tomadas" |
 | `alinhar_ao_vivo.py <musica> <brutos> <json>` | (antigo, por harmonia: NÃO achou o ao vivo de Tons de Marrom; use o de cima) |
+| `baixar_referencias.py <estilo> <links...>` | baixa referências por link pra `02-referencias/<estilo>/` (+ `links.md`); Instagram vai pra `pendentes-ig.txt` |
+| `storyboard.py <plano.json>` | `storyboard.png`: cena por cena com o quadro REAL (cor, texto, efeito), tempo, layout, o que aparece escrito e o que acontece. ~1 min |
 | `renderizar.py <plano.json> [--previa] [--de --ate]` | gera o mp4 (ver formato do plano abaixo) |
 | `qa_cortes.py <mp4> [--colcheia P]` | **QA que vale**: corte detectado na imagem x batida medida no áudio do próprio mp4 |
 | `analisar_referencia.py <pasta>` | mede estilo de referências (o `cut_on_onset_ratio` dele NÃO prova corte na batida) |
+| `achar_origem_audio.py <edit.mp4> <brutos>` | **edit dele como base**: de qual bruto (e ponto) veio cada segundo do som; rode também no instrumental do edit |
+
+## Estilo por link (folha de estilo)
+
+Quando ele mandar links de vídeos ("edita igual a esse cara", "aprende o meu
+estilo", 3 a 5 links):
+1. `baixar_referencias.py <estilo> <links>`. Instagram: yt-dlp pede login. Pra
+   cada link de `pendentes-ig.txt`:
+   - abra o reel no Playwright MCP deslogado (`/reel/<id>/`);
+   - pegue no `<script>` da página o `video_versions` de maior resolução;
+   - baixe com `curl -A Mozilla/5.0` pra pasta do estilo e anote no `links.md`.
+   Detalhes na memória `reference_ig_baixar_reel_sem_login`.
+2. `analisar_referencia.py 02-referencias/<estilo>` e OLHAR as folhas de
+   planos. Estudar o que os vídeos têm em comum:
+   - fonte, cor e legenda;
+   - corte, zoom e ritmo;
+   - motion, música e som.
+3. Escrever `02-referencias/<estilo>/folha.md` a partir do
+   `02-referencias/_modelo-folha.md`, com uma **frase-regra por seção**
+   ("Três planos. Troca em corte seco.", "Nada parado por mais de três
+   segundos."). A folha é **dele, não uma cópia**: o ritmo vem das
+   referências, a marca e as preferências dele (`PREFERENCIAS.md`) mandam.
+4. Mandar a folha pra ele aprovar. Aprovada, ela vale em **toda** edição desse
+   estilo. Toda reprovação ou elogio vira linha na folha.
+
+A folha aprovada vai pro git (é regra); vídeos e análises da referência não.
+
+## Quando ele manda um edit DELE como base ("faz igual, mas melhor")
+
+Caso real: Tyler, The Creator no Lolla 2026 (`05-trabalho/2026-03-22-show-ring-ring/`).
+1. Assistir o edit dele de verdade:
+   - folha de quadros a 2 fps;
+   - `transcrever` no áudio (em inglês se o artista for gringo);
+   - `separar_voz` e transcrever a voz isolada.
+   Anotar a estrutura (o storytelling): abertura, apresentação, momentos de
+   fala, ênfases, fecho.
+2. `achar_origem_audio.py` no edit e no instrumental dele. Isso diz:
+   - quais falas e trechos ao vivo ele usou (corr > 0,9);
+   - qual é a música de fundo, que pode ser ao vivo e estar nos brutos (no
+     Tyler era a "Ring Ring Ring" ao vivo, achada pela batida igual e pela
+     letra "ring, ring, ring").
+3. Mapear os brutos:
+   - `analisar_brutos`;
+   - tiras de 1 quadro a cada 5 s por clipe;
+   - fotos;
+   - transcrição rápida de todos os clipes com voz. Pular Live Photo sem
+     áudio; o lote quebrava nele.
+   Fala do artista pro público é ouro ("Oi, Brasil!", "obrigado, puto!").
+4. **Manter a essência e a ordem dele, partindo dos CORTES DELE** (mesmos takes
+   e tempos; achar cada plano dele nos brutos) e melhorar em cima, com uma
+   ideia que amarre tudo na música. No Tyler eu remontei os cortes do zero:
+   pulei entre clipes de músicas diferentes a cada 1-2 batidas e enfiei fotos
+   paradas com zoom. Ele reprovou ("vários cortes nada a ver", "as fotos
+   ruim"); o motion ele elogiou. No Tyler:
+   - "Ring Ring Ring" virou "o show é uma ligação": toca, você atende e o
+     "Hello" dele ao vivo responde;
+   - a fala traduzida chega como mensagem;
+   - "Chamada encerrada" com a duração real do show.
+   Propor a ideia em 1 parágrafo antes de montar; ele aprovou "a ideia chave".
+5. Som feito só de trechos ao vivo (`audio.ao_vivo` em sequência, sem
+   `faixas`):
+   - cada trecho com ganho próprio, medido em LUFS e igualado;
+   - cruzamento de 60 ms;
+   - riser + impacto entrando no refrão.
+   Em trecho de música, corta na grade daquele clipe (`grade_batida` no
+   instrumental dele).
 
 ## Fluxo do modo `show`
 
@@ -84,6 +160,10 @@ Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
    - Texto entra na sílaba (tempo da voz isolada, ~1,5 quadro antes).
    - Ritmo: 2 semínimas no verso, 1 no refrão, rajada de colcheia num momento
      só, segurar 2-4 semínimas no momento emocional.
+   - **Corte tem que pertencer ao som:** o plano mostra o momento que se ouve
+     (a mesma música, a mesma frase, a mesma energia). Bonito mas de outra
+     música = "nada a ver". Foto parada no meio da montagem = slideshow; só
+     se ele pedir.
    - **Muita edição, não pouca.** A v2 "simples" foi reprovada ("tá muito
      simples"). Show parado e take fraco pedem o máximo de recurso, sempre
      na grade:
@@ -106,10 +186,19 @@ Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
      - "não me liga mais" digitado como mensagem;
      - "voltar atrás" de trás pra frente;
      - "nada, mais nada" palavra por palavra até o fecho.
-6. **Prévia:** `renderizar.py --previa` (~2 min pra 50 s), depois folha:
+6. **Storyboard (aprovar antes do render):**
+   - Dê nome às cenas com o campo `cena` nos planos; `nota` vira observação.
+   - `storyboard.py 05-trabalho/<video>/plano.json` e mande o
+     `storyboard.png`, ou `storyboard-1.png`, `-2`... quando passa de 7600 px
+     (o envio recusa imagem acima de 8000 px), pelo SendUserFile. Espere o ok ou o ajuste. Ajuste é por
+     texto ("deixa o título do gancho maior", "troca o take da cena 4"):
+     muda o roteiro, gera o storyboard de novo.
+   - Se ele pediu pra "meter marcha" sem revisar, segue direto e manda o
+     storyboard junto com o vídeo.
+7. **Prévia:** `renderizar.py --previa` (~2 min pra 50 s), depois folha:
    `ffmpeg -i final-previa.mp4 -vf "fps=2,scale=150:-1,tile=12x9" -frames:v 1 qa.jpg`
    e OLHAR. Pra ajustar um pedaço: `--de 26 --ate 36`.
-7. **QA:**
+8. **QA:**
    - `qa_cortes.py final-previa.mp4 --colcheia <da grade>`: todo corte com
      desvio entre -35 e +10 ms, na semínima, ou na colcheia se for rajada.
      Flash e célula de grade aparecem como corte extra.
@@ -118,23 +207,109 @@ Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
    - Volume a cada 1 s com `ffmpeg -i x.mp4 -af ebur128 -f null -`. Trecho ao
      vivo costuma vir 6-9 dB abaixo da música: subir o `ganho`.
    - Final: -14 LUFS integrado, pico <= -1.
-8. **Final** sem `--previa` (~8-10 min). Apagar prévias/trechos de `06-saida`.
+9. **Final** sem `--previa` (~8-10 min). Apagar prévias/trechos de `06-saida`.
    Avisar por push no fim (ver memória `feedback_notificar_push_fim`).
+
+## Modo `falado` / tutorial (ainda não feito; o que já está decidido)
+
+Referência: o reel do @fernandods "Tudo que você precisa pra editar vídeo com
+IA" (75 s, 07/11/2026). O pedido de edição dele vira o padrão:
+1. Cortar toda pausa maior que **0,15 s** (tempo das palavras do `transcrever`),
+   e também muleta e retake.
+2. Seguir a folha de estilo.
+3. Legenda de 1 ou 2 palavras no meio da tela, efeito sonoro em toda entrada de
+   card, e motion.
+4. Usar o que estiver na pasta de referências.
+5. Storyboard antes, depois exporta pra `06-saida`.
+
+Estrutura de tutorial: **Gancho** (promessa + prova) → **Tese** ("vou te mostrar
+tudo") → **Passos** numerados → **Fecho** com chamada ("comenta X que eu te
+mando").
+
+Layout: tela dividida, com motion em cima (ícones, janelas de app, card de
+prompt, "Passo 1. Monta o ambiente") e o rosto embaixo. Rosto limpo no gancho e
+na tese.
+
+Regras da folha dele:
+- "Três planos. Troca em corte seco."
+- "Sans no passo. Serifa no número."
+- "Objeto externo leva a identidade dele."
+- "O que é meu, na marca. O resto, na cor dele."
+- "Nada parado por mais de três segundos."
+
+## Motion com HyperFrames (instalado 07/11/2026)
+
+HyperFrames 0.9.20 (github.com/heygen-com/hyperframes, Apache 2.0) vira
+HTML/CSS/GSAP em vídeo quadro a quadro. Serve pros cards, ícones, títulos e
+lower thirds que o motor em Python não desenha bem. Já testado: card de 3 s
+renderizado em 17 s e encaixado por cima de um take do show com transparência.
+
+- CLI: `ferramentas/motion/node_modules/.bin/hyperframes` (rodar com
+  `HYPERFRAMES_SKIP_SKILLS=1` e o ffmpeg no PATH). `doctor` confere Chrome e
+  ffmpeg; usa o Chrome do sistema.
+- Um bloco por pasta: `05-trabalho/<video>/motion-src/<bloco>/`, criada com
+  `hyperframes init <bloco> --example=blank --resolution=portrait --non-interactive --skip-skills`.
+  Modelos prontos:
+  - `exemplos/motion-card-passo.html`: "*Passo 1.* Monta o ambiente", pasta
+    pulando e 3 subpastas;
+  - `exemplos/show-motion-ligacao.py`: tela de chamada do iPhone (toca,
+    atende, pílula com cronômetro), "DON'T TAP THE GLASS" com vidro trincando,
+    título, mensagem chegando com "digitando…" e "Chamada encerrada".
+- Contrato:
+  - todo elemento com tempo tem `class="clip"`, `data-start` e `data-duration`;
+  - uma timeline GSAP pausada em `window.__timelines["main"]`;
+  - nada de `Math.random()` solto nem timer;
+  - fundo `transparent`;
+  - fontes do `04-assets/fontes` copiadas pro `assets/` do bloco com
+    `@font-face`.
+- `hyperframes lint`, depois
+  `hyperframes render --format mov --workers 1 -o ../../motion/<bloco>.mov`.
+  O MOV ProRes 4444 tem transparência. `--workers 1` porque a RAM vive
+  apertada; cada worker é um Chrome de ~256 MB.
+- **Camada de motion do vídeo:** blocos curtos, um por momento, no tempo exato
+  da voz. Exemplo pronto: `exemplos/show-motion.py`, que gerou a v4 de Tons de
+  Marrom. Os blocos:
+  - "tons de MARROM" letra a letra em degradê âmbar;
+  - conversa digitada e enviada no tempo do canto;
+  - "nada, mais nada" em neon;
+  - assinatura escrita à mão.
+
+  O fluxo:
+  1. O roteiro escreve `motion-tempos.json`: início, fim e marcas de cada
+     bloco, relativas ao início dele. Também põe no plano
+     `camadas: [{fonte: '05-trabalho/<video>/motion/<bloco>.mov', t, d}]`.
+  2. O `motion.py` gera `motion-src/compositions/<bloco>.html` com esses tempos
+     e roda `render -c compositions/<bloco>.html --format mov`. Os 4 blocos
+     levaram 1min30.
+  3. O motor põe as camadas por cima da imagem e embaixo do grão, da vinheta e
+     do pulso de batida. Elas são lidas aos poucos, sem carregar na RAM.
+  4. O texto que virou motion sai do `TEXTOS` do roteiro.
+- Pra um plano só: `sobrepor: {fonte: '...mov', ini: 0, opacidade: 1, zoom: 1.0}`.
+  Como `fonte` de plano, o motion fica sobre preto.
+- Antes de desenhar um card à mão, olhar o catálogo (`hyperframes catalog`,
+  `hyperframes add <bloco>`).
+- O MOV é pesado (~11 MB por segundo): apagar `motion/` ao entregar.
+- `style-sampling` e `reverse-any-video` são pagas (HyperFrames Pro); a nossa
+  análise de referência já cobre.
 
 ## Formato do plano (resumo)
 
-Tempos em segundos da SAÍDA. `planos`: `{t, d, fonte, ini, zoom:[a,b], curva:'linear|suave|soco',
+Tempos em segundos da SAÍDA. `planos`: `{t, d, cena, nota, fonte (nome do bruto ou caminho a partir da raiz), ini, zoom:[a,b], curva:'linear|suave|soco',
 foco:[x,y] (ou [[x0,y0],[x1,y1]] = câmera andando), giro, vel (ou [a,b] rampa), reverso, stutter:{trecho,vezes}, pb,
-espelho:'h|caleido', sobrepor:{fonte, ini, opacidade, modo:'tela|mistura', zoom, espelho},
+espelho:'h|caleido', sobrepor:{fonte, ini, opacidade, modo:'tela|mistura', zoom, espelho} (fonte com alfa = motion transparente),
 entrada:'desfoque|chicote|chicote_v|zoom|giro|glitch', moldura:'filmadora', osd:{hora,data,contador_ini,cheia,janela_y}}`;
 foto: `modo:'cheio|polaroide', largura, marca:{caixa:[x0,y0,x1,y1], t0, d}` (marca-texto);
 grade: `tipo:'grade', layout:'2x2|3h|2h', celulas:[{fonte, ini, entra, zoom, foco, pb, espelho}]`.
 `efeitos`: flash, brilho, vazamento, tremor, aberracao, pb, escurecer, pulso (zoom de batida), borrao (radial),
 glitch, strobe (`periodo`), inverter, duotone (`sombra`, `luz`) — `t, d, forca, ataque, forma:'cai|sino|cheio'`.
+`camadas`: `[{fonte (MOV com transparência), t, d, ini, opacidade}]` = motion por cima do vídeo todo.
 `textos`: `{t, d, texto, fonte, tam (px em 1080), cor, pos, anim:'pop|escala|subir|deslizar(de)|digitar|letra|piscar|corte',
 sombra, brilho, caixa, contorno, vazado, giro, tremer (px), peso/largura (fonte variável), saida:'sumir'}`.
 `audio`: `faixas` (trechos da música, `parada_fita`), `ao_vivo` (áudio dos clipes, `ganho`), `sfx`
-(obturador, riser, impacto, whoosh, reverso, glitch; `termina_em` faz o som acabar no `t`), `lufs`.
+(obturador, riser, impacto, whoosh, reverso, glitch, telefone; `termina_em` faz o som acabar no `t`), `lufs`.
+Plano: `desfocar` (sigma, ou [a,b]) embaça o fundo (ex.: atrás de tela de celular).
+Texto: `janela: 0.88` = letra vazada (o vídeo só aparece dentro das letras, fora escurece 88%); `
+` no texto = várias linhas.
 Ducking: corte a faixa em trechos com `ganho` diferente e sobreponha `X` s com entrada/saída iguais
 (seno² + cosseno² = volume constante); ver `estudio()`/`ao_vivo()` no roteiro de exemplo.
 `look`: contraste, pretos, teto, quente, sombras_frias, saturacao, halation, grao, grao_tam, vinheta.

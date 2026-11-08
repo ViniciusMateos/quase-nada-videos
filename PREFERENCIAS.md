@@ -36,6 +36,9 @@ estiver no pedido do vídeo (`03-pedidos/<video>.md`) ganha deste arquivo.
 - Liberdade criativa: filtro de **câmera vintage**, filtros em alta, **mexer nas
   cores**, **sobreposições**. Pode explorar coisas diferentes das referências
   quando fizer sentido com a proposta e com o material disponível.
+- **O forte é o motion** (elogiado: "muito bom, não tem jeito"). O fraco é a
+  escolha de corte: corte tem que fazer sentido com o que se ouve, não só cair
+  na batida.
 - **Ele gosta de edit CARREGADO** ("dá uma piracutaia"):
   - troca de ângulo, zoom, motion, efeito visual;
   - **bastante legenda com fonte diferente**: frase a frase, mudando a
@@ -114,4 +117,57 @@ com a data.
   - **Este é o padrão de referência pros próximos shows:**
     `05-trabalho/2026-11-03-show-rnb/roteiro.py` (cópia em
     `skill/editar-video/exemplos/show-roteiro.py`).
-  - Entrega em `06-saida/2026-11-03-show-rnb/final.mp4`.
+  - Entregue em `06-saida/2026-11-03-show-rnb/final.mp4` (apagado em 07/11
+    junto com os brutos, a pedido dele; o roteiro ficou em
+    `skill/editar-video/exemplos/show-roteiro.py`).
+- **v4 (07/11/2026), pedido dele: "melhora aquele vídeo".** A v3 aprovada
+  continua igual (roteiro-v3.py), mais motion do HyperFrames em 4 momentos:
+  - "tons de MARROM" letra a letra em dourado;
+  - a conversa do "por favor não me liga mais" digitada e enviada no tempo do
+    canto, com "Entregue";
+  - "nada, mais nada" em neon que acende piscando;
+  - "Ryan Fidelis" se escrevendo no fecho.
+  - Sem retorno específico da v4; o elogio ao motion veio no vídeo seguinte.
+
+### 07/11/2026 — Tyler, The Creator no Lollapalooza Brasil (22/03/2026)
+
+- Ele mandou o bruto (zip com 136 vídeos + 71 fotos) e **o edit que ele mesmo
+  fez**: "replica, faz igual ou melhor, mantém a essência, o storytelling, o
+  conceito".
+- Sem legenda, exceto em momentos específicos: "Are we still friends?" em
+  destaque (letra vazada com o vídeo dentro) e a fala dele traduzida.
+- A música de fundo do edit dele era AO VIVO dos brutos ("Ring Ring Ring" ao
+  vivo + falas do show), não de estúdio. Pedi o mp3 de estúdio e ele não
+  mandou; segui com o ao vivo, como no dele.
+- **Ideia chave aprovada:** o show é uma ligação.
+  - O Tyler liga, você atende e ouve o "Hello" dele.
+  - As regras do telão viram 3, 2, 1, e "DON'T TAP THE GLASS" trinca a tela.
+  - Depois vêm "Oi, Brasil!" e o título.
+  - "Ring Ring Ring" ao vivo, com closes no "I miss your touch".
+  - "Are we still friends?".
+  - O público xinga, e a fala dele chega como mensagem traduzida.
+  - Fogo no refrão.
+  - Despedida e "Chamada encerrada · 1:25:24".
+- **Retorno: não gostou.**
+  - "Vários cortes nada a ver."
+  - "A parada das fotos ruim também": fotos paradas com zoom no meio da
+    montagem ficaram com cara de slideshow.
+  - "No motion você é muito bom, não tem jeito; nos cortes e no ajeitar tem
+    muita coisa pra ajustar, a gente vai se alinhando."
+- **Leitura pro próximo:**
+  - O que funcionou no Tons de Marrom v3 foi o show DAQUELA música, com a boca
+    batendo e tomadas da mesma frase.
+  - No Tyler eu cortei a cada 1-2 batidas entre clipes de músicas e momentos
+    diferentes (fogo de uma, telão de outra, foto), só porque eram bonitos. Com
+    a música, ficou aleatório.
+  - Próxima vez:
+    - menos pulo de clipe;
+    - planos que pertencem ao momento do som;
+    - foto só se ele pedir;
+    - quando ele manda o edit dele, partir dos cortes DELE (mesmos takes e
+      tempos) e melhorar em cima, em vez de remontar do zero.
+- Esses dois vídeos eram **teste/benchmark**: ele não quer gastar tempo
+  ajustando vídeo que já fez. Quando for um show de verdade, ele itera.
+  Conteúdo apagado em 07/11/2026; ficaram só o aprendizado, as ferramentas e
+  os modelos.
+
