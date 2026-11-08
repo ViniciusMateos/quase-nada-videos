@@ -12,3 +12,4 @@ Todas do Google Fonts, livres pra uso comercial (OFL 1.1, Permanent Marker é Ap
 | Instrument Serif Italic | serifa fina itálica da moda (frase delicada, contraste com o condensado) |
 | Rubik Glitch | palavra quebrada/glitch (uma por vídeo, no máximo) |
 | Monoton | neon retrô de linhas (palavra solta grande) |
+| Inter | interface de celular (tela de chamada, mensagens, cronômetro) |
