@@ -7,7 +7,8 @@ O plano diz, em segundos da saída, qual trecho de qual bruto entra (zoom,
 câmera andando, velocidade, stutter, espelho/caleidoscópio, dupla exposição,
 moldura de filmadora, grade 2x2 ou faixas, foto, transição de entrada), os
 efeitos (flash, brilho, vazamento de luz, tremor, P&B, aberração, pulso de
-zoom, borrão radial, glitch, strobe, inversão, duotone), os textos e o áudio
+zoom, borrão radial, glitch, strobe, inversão, duotone), as camadas de motion
+com transparência (HyperFrames), os textos e o áudio
 (trechos da música, áudio ao vivo dos clipes e efeitos sonoros gerados aqui).
 Sai o mp4 pronto (H.264 + AAC a -14 LUFS) e a versão sem a música.
 
@@ -120,25 +121,35 @@ class Fontes:
         self.meta = {}
         self.fotos = {}
 
+    def caminho(self, nome):
+        """Bruto pelo nome; caminho com pasta (ex.: clipe de motion em 05-trabalho/) vale a partir da raiz do projeto."""
+        p = Path(nome)
+        if p.is_absolute():
+            return p
+        if len(p.parts) > 1 and (RAIZ / p).exists():
+            return RAIZ / p
+        return self.pasta / p
+
     def info(self, nome):
         if nome not in self.meta:
-            self.meta[nome] = sondar(self.pasta / nome)
+            self.meta[nome] = sondar(self.caminho(nome))
         return self.meta[nome]
 
     def quadros(self, nome, ini, dur, fps):
         m = self.info(nome)
         w, h = m['width'], m['height']
-        p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, ini):.3f}', '-i', str(self.pasta / nome),
+        c = 4 if m.get('alfa') else 3  # com transparência vem BGRA
+        p = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{max(0, ini):.3f}', '-i', str(self.caminho(nome)),
                             '-t', f'{dur:.3f}', '-vf', f"{filtro_sdr(m)}fps={fps}", '-an',
-                            '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True, check=True)
-        n = len(p.stdout) // (w * h * 3)
+                            '-f', 'rawvideo', '-pix_fmt', 'bgra' if c == 4 else 'bgr24', '-'], capture_output=True, check=True)
+        n = len(p.stdout) // (w * h * c)
         if n == 0:
             raise RuntimeError(f'{nome} sem quadros em {ini:.2f}s')
-        return np.frombuffer(p.stdout[:n * w * h * 3], np.uint8).reshape(n, h, w, 3)
+        return np.frombuffer(p.stdout[:n * w * h * c], np.uint8).reshape(n, h, w, c)
 
     def foto(self, nome):
         if nome not in self.fotos:
-            im = cv2.imread(str(self.pasta / nome))
+            im = cv2.imread(str(self.caminho(nome)))
             if im is None:
                 raise RuntimeError(f'não abriu a foto {nome}')
             self.fotos[nome] = im
@@ -286,10 +297,16 @@ class Plano:
         giro = interp(p.get('giro', 0.0), u, curva)
         if self.tipo == 'video':
             F = enquadrar(pegar(self.qs, self.pos[j]), W, H, zoom, foco, giro)
+            if F.shape[2] == 4:  # motion com transparência como plano: sobre preto
+                F = (F[..., :3].astype(np.float32) * (F[..., 3:] / 255.0)).astype(np.uint8)
         elif self.tipo == 'foto':
             F = self.foto(j, u, zoom, foco, giro)
         else:
             F = self.grade(j)
+        if p.get('desfocar'):  # fundo embaçado (ex.: atrás da tela de chamada); [a, b] anda ao longo do plano
+            sig = interp(p['desfocar'], u, curva) * W / 1080
+            if sig > 0.3:
+                F = cv2.GaussianBlur(F, (0, 0), sig)
         if p.get('espelho') == 'h':  # vira "outro ângulo"
             F = cv2.flip(F, 1)
         elif p.get('espelho') == 'caleido':  # metade esquerda espelhada na direita
@@ -310,6 +327,9 @@ class Plano:
         if s.get('espelho'):
             G = cv2.flip(G, 1)
         a = interp(s.get('opacidade', 0.45), u)
+        if G.shape[2] == 4:  # motion com transparência (HyperFrames): entra só o desenho
+            al = G[..., 3:].astype(np.float32) / 255.0 * a
+            return (F.astype(np.float32) * (1 - al) + G[..., :3].astype(np.float32) * al).astype(np.uint8)
         if s.get('modo', 'tela') == 'tela':  # luz soma luz: palco por cima do rosto
             return cv2.addWeighted(F, 1 - a, tela(F, G), a, 0)
         return cv2.addWeighted(F, 1 - a, G, a, 0)
@@ -494,7 +514,7 @@ class Texto:
         tmp = ImageDraw.Draw(Image.new('L', (1, 1)))
         x0, y0, x1, y1 = tmp.multiline_textbbox((0, 0), s or ' ', font=fonte, stroke_width=cont, align='center', spacing=esp)
         pad = int(fonte.size * e.get('margem', 0.3))
-        w, h = x1 - x0 + 2 * pad, y1 - y0 + 2 * pad
+        w, h = int(np.ceil(x1 - x0)) + 2 * pad, int(np.ceil(y1 - y0)) + 2 * pad  # texto em várias linhas vem com medida quebrada
         img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
         if e.get('caixa'):
             ImageDraw.Draw(img).rectangle([0, 0, w, h], fill=rgb(e['caixa']) + (255,))
@@ -572,6 +592,11 @@ class Texto:
             return F
         sub = img[y0 - y:y1 - y, x0 - x:x1 - x]
         a = sub[..., 3:4].astype(np.float32) / 255 * alfa
+        if e.get('janela') is not None:  # letra vazada: o vídeo só aparece por dentro das letras
+            m = np.zeros((H, W, 1), np.float32)
+            m[y0:y1, x0:x1] = a
+            esc = float(e['janela']) * alfa  # quanto escurece fora das letras
+            return (F.astype(np.float32) * (m + (1 - m) * (1 - esc))).astype(np.uint8)
         roi = F[y0:y1, x0:x1].astype(np.float32)
         F[y0:y1, x0:x1] = (roi * (1 - a) + sub[..., :3] * a).astype(np.uint8)
         return F
@@ -752,6 +777,11 @@ def gerar_sfx(tipo, d, rng):
         ruido = filtro(rng.standard_normal(n), 'highpass', 3000)
         x = ruido * u ** 3 * 0.7
         x[-int(0.008 * SR):] *= np.linspace(1, 0, int(0.008 * SR))
+    elif tipo == 'telefone':  # "ring ring" de telefone antigo: dois tons batendo num trinado de ~22 Hz
+        tom = np.sin(2 * np.pi * 1300 * t) + 0.8 * np.sin(2 * np.pi * 1650 * t)
+        trinado = filtro((np.sin(2 * np.pi * 22 * t) > 0).astype(np.float32), 'lowpass', 180)
+        env = np.minimum(1, t / 0.015) * np.minimum(1, (t[-1] - t) / 0.06)
+        x = filtro(tom * trinado * env, 'bandpass', [700, 4200])
     elif tipo == 'glitch':  # rajadas digitais curtas (onda quadrada picotada + ruído)
         x = np.zeros(n, np.float32)
         for i0 in range(0, n, int(0.045 * SR)):
@@ -815,10 +845,107 @@ def normalizar(wav, saida, alvo, med=None):
     return med
 
 
+# ---------------------------------------------------------------- camadas de motion (HyperFrames)
+
+class Camada:
+    """Vídeo com transparência por cima do quadro todo (motion do HyperFrames, MOV ProRes 4444).
+
+    Lê quadro a quadro de um ffmpeg aberto (sem carregar o clipe na RAM); se o
+    pedido pula (storyboard), reabre no ponto certo.
+    """
+
+    def __init__(self, e, ctx):
+        self.e, self.ctx = e, ctx
+        self.n0 = int(round(e['t'] * ctx.fps))
+        self.n1 = int(round((e['t'] + e['d']) * ctx.fps))
+        self.proc, self.prox = None, None
+
+    def abrir(self, j):
+        self.fechar()
+        ctx = self.ctx
+        self.proc = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f"{self.e.get('ini', 0) + j / ctx.fps:.4f}",
+                                      '-i', str(ctx.fontes.caminho(self.e['fonte'])), '-an',
+                                      '-vf', f'scale={ctx.W}:{ctx.H},fps={ctx.fps}', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-'],
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)  # fechar no meio = "broken pipe"
+        self.prox = j
+
+    def fechar(self):
+        if self.proc:
+            self.proc.stdout.close()
+            self.proc.kill()
+            self.proc.wait()
+        self.proc = None
+
+    def aplicar(self, F, n):
+        if not self.n0 <= n < self.n1:
+            if n >= self.n1:
+                self.fechar()
+            return F
+        j = n - self.n0
+        if self.proc is None or j != self.prox:
+            self.abrir(j)
+        tam = self.ctx.W * self.ctx.H * 4
+        buf = self.proc.stdout.read(tam)
+        self.prox = j + 1
+        if len(buf) < tam:
+            return F
+        G = np.frombuffer(buf, np.uint8).reshape(self.ctx.H, self.ctx.W, 4)
+        a = G[..., 3:].astype(np.float32) / 255.0 * self.e.get('opacidade', 1.0)
+        return (F.astype(np.float32) * (1 - a) + G[..., :3].astype(np.float32) * a).astype(np.uint8)
+
+
 # ---------------------------------------------------------------- principal
 
 class Contexto:
     pass
+
+
+class Montagem:
+    """Monta qualquer quadro do plano (o render e o storyboard usam a mesma conta)."""
+
+    def __init__(self, plano, esc=1.0):
+        ctx = self.ctx = Contexto()
+        ctx.W, ctx.H = int(plano.get('w', 1080) * esc) // 2 * 2, int(plano.get('h', 1920) * esc) // 2 * 2
+        ctx.fps = plano.get('fps', 30)
+        ctx.fontes = Fontes(RAIZ / plano['brutos'])
+        ctx.filmadora = Filmadora(ctx.W, ctx.H)
+        self.look = Look(plano.get('look', {}), ctx.W, ctx.H)
+        self.efeitos = Efeitos(plano.get('efeitos', []), ctx.W, ctx.H)
+        self.textos = [Texto(e, ctx.W / 1080) for e in plano.get('textos', [])]
+        self.camadas = [Camada(e, ctx) for e in plano.get('camadas', [])]
+        self.planos = sorted((Plano(p, ctx) for p in plano['planos']), key=lambda x: x.p['t'])
+        self.atual = None
+        self.preto = np.zeros((ctx.H, ctx.W, 3), np.uint8)
+
+    def plano_em(self, n):
+        fps = self.ctx.fps
+        return next((p for p in self.planos if int(round(p.p['t'] * fps)) <= n < int(round(p.p['t'] * fps)) + p.n), None)
+
+    def quadro(self, n):
+        ctx, t = self.ctx, n / self.ctx.fps
+        pl = self.plano_em(n)
+        if pl is not self.atual:
+            if self.atual:
+                self.atual.liberar()
+            self.atual = pl
+            if pl:
+                pl.preparar()
+        if pl:
+            F = pl.quadro(n - int(round(pl.p['t'] * ctx.fps)))
+            if pl.p.get('pb'):
+                F = cv2.cvtColor(cv2.cvtColor(F, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
+        else:
+            F = self.preto.copy()
+        F = self.efeitos.pb(F, t)
+        F = self.look.cor(F)
+        F = self.efeitos.cor(F, t)
+        F = self.efeitos.luz(F, t)
+        for cm in self.camadas:  # motion por cima da imagem; grão, vinheta e pulso pegam nele também
+            F = cm.aplicar(F, n)
+        for tx in self.textos:
+            F = tx.aplicar(F, t, ctx.fps)
+        F = self.look.acabamento(F)
+        return self.efeitos.finais(F, t)
 
 
 def main():
@@ -831,12 +958,8 @@ def main():
     plano = json.loads(Path(a.plano).read_text(encoding='utf-8'))
     pasta = RAIZ / plano['brutos']
     previa = a.previa or a.de > 0 or a.ate is not None
-    esc = 0.5 if previa else 1.0
-    ctx = Contexto()
-    ctx.W, ctx.H = int(plano.get('w', 1080) * esc) // 2 * 2, int(plano.get('h', 1920) * esc) // 2 * 2
-    ctx.fps = plano.get('fps', 30)
-    ctx.fontes = Fontes(pasta)
-    ctx.filmadora = Filmadora(ctx.W, ctx.H)
+    m = Montagem(plano, 0.5 if previa else 1.0)
+    fps = m.ctx.fps
     dur_total = plano['dur']
     de, ate = a.de, min(a.ate or dur_total, dur_total)
     dur = ate - de
@@ -845,11 +968,6 @@ def main():
     if previa:
         saida = saida.with_name(saida.stem + ('-previa' if not a.de and a.ate is None else f'-trecho-{de:g}-{ate:g}') + '.mp4')
     saida.parent.mkdir(parents=True, exist_ok=True)
-
-    look = Look(plano.get('look', {}), ctx.W, ctx.H)
-    efeitos = Efeitos(plano.get('efeitos', []), ctx.W, ctx.H)
-    textos = [Texto(e, ctx.W / 1080) for e in plano.get('textos', [])]
-    planos = sorted((Plano(p, ctx) for p in plano['planos']), key=lambda x: x.p['t'])
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -862,43 +980,20 @@ def main():
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(tmp / 'sem_musica.wav'), '-af',
                         f'volume={ganho:.2f}dB,alimiter=limit=0.89:level=false', '-ar', str(SR), str(tmp / 'sem_n.wav')], check=True)
 
-        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{ctx.W}x{ctx.H}',
-                                '-r', str(ctx.fps), '-i', '-', '-i', str(tmp / 'mix_n.wav'), '-map', '0:v', '-map', '1:a',
+        enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{m.ctx.W}x{m.ctx.H}',
+                                '-r', str(fps), '-i', '-', '-i', str(tmp / 'mix_n.wav'), '-map', '0:v', '-map', '1:a',
                                 '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
                                 '-c:v', 'libx264', '-preset', 'veryfast' if previa else 'slow', '-crf', '23' if previa else '18',
                                 # teto de bitrate: o grão de filme sem teto vira ~70 Mbps (486 MB em 53 s)
                                 '-maxrate', '16M', '-bufsize', '32M', '-profile:v', 'high', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
                                 '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-shortest', str(saida)],
                                stdin=subprocess.PIPE)
-        n0, n1 = int(round(de * ctx.fps)), int(round(ate * ctx.fps))
-        atual, preto = None, np.zeros((ctx.H, ctx.W, 3), np.uint8)
+        n0, n1 = int(round(de * fps)), int(round(ate * fps))
         inicio = time.time()
         for n in range(n0, n1):
-            t = n / ctx.fps
-            pl = next((p for p in planos if int(round(p.p['t'] * ctx.fps)) <= n < int(round(p.p['t'] * ctx.fps)) + p.n), None)
-            if pl is not atual:
-                if atual:
-                    atual.liberar()
-                atual = pl
-                if pl:
-                    pl.preparar()
-            if pl:
-                F = pl.quadro(n - int(round(pl.p['t'] * ctx.fps)))
-                if pl.p.get('pb'):
-                    F = cv2.cvtColor(cv2.cvtColor(F, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR)
-            else:
-                F = preto.copy()
-            F = efeitos.pb(F, t)
-            F = look.cor(F)
-            F = efeitos.cor(F, t)
-            F = efeitos.luz(F, t)
-            for tx in textos:
-                F = tx.aplicar(F, t, ctx.fps)
-            F = look.acabamento(F)
-            F = efeitos.finais(F, t)
-            enc.stdin.write(np.ascontiguousarray(F).tobytes())
-            if (n - n0) % (ctx.fps * 5) == 0:
-                print(f'  {t:5.1f}s / {ate:.1f}s  ({time.time() - inicio:.0f}s)', flush=True)
+            enc.stdin.write(np.ascontiguousarray(m.quadro(n)).tobytes())
+            if (n - n0) % (fps * 5) == 0:
+                print(f'  {n / fps:5.1f}s / {ate:.1f}s  ({time.time() - inicio:.0f}s)', flush=True)
         enc.stdin.close()
         enc.wait()
         if enc.returncode:

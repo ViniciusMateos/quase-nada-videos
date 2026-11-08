@@ -49,6 +49,8 @@ def sondar(path):
         'hdr': HDR_TRANSFER.get(v.get('color_transfer', ''), None),
         'duration_s': round(float(info['format']['duration']), 3),
         'audio': any(s['codec_type'] == 'audio' for s in info['streams']),
+        # canal de transparência (ex.: motion do HyperFrames em MOV ProRes 4444)
+        'alfa': v.get('pix_fmt', '').startswith(('yuva', 'rgba', 'bgra', 'argb', 'abgr', 'gbrap', 'ya')),
     }
 
 
