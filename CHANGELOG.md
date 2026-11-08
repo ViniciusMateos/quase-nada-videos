@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0] — 2026-11-07
+
+Motion de verdade (HyperFrames), storyboard antes do render, estilo por link e
+o caminho pra partir de um edit dele. Aprendizados de dois vídeos de teste
+(o conteúdo deles foi apagado; ficaram ferramentas e modelos).
+
+### Adicionado
+- feat: motor com camadas de motion, transparência e novos efeitos
+  (dupla exposição, espelho/caleidoscópio, câmera andando, faixas, entradas
+  de zoom/giro/glitch, pulso, borrão, glitch, strobe, inversão, duotone,
+  desfoque de fundo, letra vazada, sons de glitch e telefone)
+- feat: storyboard pra aprovar antes do render
+- feat: estilo por link, origem do áudio de um edit e folha de estilo
+- feat: motion com HyperFrames e modelos de bloco (card de passo, tela de
+  chamada, vidro trincando, mensagem, chamada encerrada, neon, assinatura)
+
+### Documentação
+- docs: aprendizados dos testes na skill, preferências e README
+
 ## [1.0.0] — 2026-11-04
 
 Primeira versão: modo `show` de ponta a ponta, validado no 1º vídeo real (recap
