@@ -135,7 +135,8 @@ def main():
         efs = sorted({NOMES.get(e['tipo'], e['tipo']) for e in no_trecho(plano.get('efeitos', []), g['t0'], g['t1'])})
         if efs:
             acontece.append('efeitos: ' + ', '.join(efs))
-        sons = sorted({s['tipo'] for s in no_trecho(audio.get('sfx', []), g['t0'], g['t1'])})
+        sons = sorted({s.get('nome') or s.get('tipo') or Path(s['arquivo']).stem
+                       for s in no_trecho(audio.get('sfx', []), g['t0'], g['t1'])})
         if sons:
             acontece.append('som: ' + ', '.join(sons))
         vivos = no_trecho(audio.get('ao_vivo', []), g['t0'] - 0.1, g['t1'])
