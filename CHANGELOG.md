@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.2.0] — 2026-12-15
+
+Modo peças do brechó, show porradeiro e corte medido na pancada que se ouve,
+não mais na grade reta.
+
+### Adicionado
+- feat: modo peças do brechó com corte seco e índice
+  (frente, costas e etiqueta de cada peça, vídeo desespelhado, índice numerado
+  e versão em qualidade máxima)
+- feat: modelo de show porradeiro com recorte, logo 3D e player
+- feat: corte e QA pela pancada medida na música
+  (picos da percussão na mistura, QA no áudio do próprio mp4, atraso do ao vivo
+  pela onda)
+- feat: motor com transições de câmera, foto na batida e novos efeitos
+  (chicote, mergulho, giro, luz, luma, tampa, arrasto e curva; multiplicação,
+  cartão, scratch, psicodelico e sons novos)
+
+### Corrigido
+- fix: storyboard não quebra mais com efeito sonoro de arquivo
+
+### Documentação
+- docs: skill e README com o modo peças e as ferramentas novas
+
+### Manutenção
+- chore: fonte TikTok Sans e hub de canais fora do git
+
 ## [1.1.0] — 2026-11-07
 
 Motion de verdade (HyperFrames), storyboard antes do render, estilo por link e
