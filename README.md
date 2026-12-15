@@ -42,8 +42,20 @@ Venv em `ferramentas/.venv` (`pip install -r ferramentas/requirements.txt`).
 | `python ferramentas/achar_origem_audio.py <edit.mp4> 01-brutos/<video>` | quando ele manda um edit dele como base: de qual bruto (e de que ponto) veio cada segundo do som |
 | `python ferramentas/storyboard.py 05-trabalho/<video>/plano.json` | storyboard pra aprovar antes do render: cena por cena com o quadro de verdade, o texto da tela e o que acontece |
 | `python ferramentas/renderizar.py 05-trabalho/<video>/plano.json [--previa]` | monta o mp4 a partir do plano: cortes, zoom, stutter, filmadora, grade, cor de filme, textos, música + ao vivo + efeitos sonoros, -14 LUFS |
-| `python ferramentas/qa_cortes.py <video.mp4> [--colcheia P]` | QA: cortes achados na imagem x batida medida no áudio do próprio mp4 |
+| `python ferramentas/picos_percussao.py <musica> <grade.json> <saida.json> --de K0 --ate K1` | picos da percussão na mistura (o que se ouve): onde cortar e pulsar, sem grade reta |
+| `python ferramentas/atraso_ao_vivo.py <clipe> <estudio> --ini A --fim B --estudio-ini S` | atraso exato entre o som do show e o estúdio (GCC-PHAT na onda) |
+| `python ferramentas/achar_tampas.py 01-brutos/<video> <saida.json>` | momentos em que algo cobre a lente, pra esconder a troca de plano ali |
+| `python ferramentas/qa_cortes_picos.py <plano.json> <video.mp4>` | **QA antes de mandar**: cada corte do plano x a pancada mais forte em volta (aguda ou grave) no áudio do próprio mp4 |
+| `python ferramentas/batidas_reais.py <instrumental> <grade.json> <saida.json>` | versão antiga, força por semicolcheia (erra funk balançado; prefira `picos_percussao.py`) |
+| `python ferramentas/qa_cortes.py <video.mp4> [--colcheia P]` | versão antiga do QA, contra a grade reta (prefira `qa_cortes_picos.py`) |
 | `ferramentas/motion/node_modules/.bin/hyperframes render --format mov` | motion (cards, ícones, títulos) em HTML/GSAP com HyperFrames; o MOV sai com transparência e entra no plano via `sobrepor` (instalar: `cd ferramentas/motion && npm i`) |
+
+Modelos prontos pra copiar em `05-trabalho/<video>/` ficam em `skill/editar-video/exemplos/`:
+
+- `show-roteiro.py` (show calmo) e `show-porradeiro-*.py` (grime/trap/funk com bate-cabeça);
+- `brecho-pecas.py`: vídeo corrido mostrando roupas vira frente, costas e etiqueta de cada peça em corte seco, com
+  índice numerado;
+- `motion-*` e `logo-*`: blocos de motion e logo em 3D.
 
 A skill `editar-video` (fluxo completo, formato do plano e armadilhas) fica em
 `skill/editar-video/` e é copiada pra `~/.claude/skills/editar-video/`. Editar

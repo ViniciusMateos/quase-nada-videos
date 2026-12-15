@@ -1,6 +1,6 @@
 ---
 name: editar-video
-description: Edita vídeo do Vinicius do bruto ao mp4 pronto pra postar (Reels/TikTok), no projeto Quase Nada Vídeos. Use quando ele pedir pra editar/montar/fazer um vídeo, edit, aftermovie, recap de show, mandar brutos + música + referências, ou mandar links de vídeos pra aprender/travar um estilo de edição (folha de estilo). Mostra storyboard pra aprovar antes do render. Modo show (música manda) está pronto; vlog/falado/brecho seguem o mesmo esqueleto.
+description: Edita vídeo do Vinicius do bruto ao mp4 pronto pra postar (Reels/TikTok), no projeto Quase Nada Vídeos. Use quando ele pedir pra editar/montar/fazer um vídeo, edit, aftermovie, recap de show, mandar brutos + música + referências, ou mandar links de vídeos pra aprender/travar um estilo de edição (folha de estilo). Mostra storyboard pra aprovar antes do render. Modos prontos: show (música manda) e peças (vídeo dele mostrando roupa do brechó: frente, costas, etiqueta). vlog/falado seguem o mesmo esqueleto.
 ---
 
 # editar-video
@@ -10,7 +10,9 @@ Projeto: `c:/estudassao/quasenada-softwarehouse/projetos/quase-nada-videos/`
 `final-sem-musica.mp4`. Nada de editor/XML: ajuste é por texto e re-render.
 
 **Antes de tudo, leia `PREFERENCIAS.md`** (vale pra todo vídeo), a **folha de
-estilo aprovada** `02-referencias/<estilo>/folha.md` (show: `show-acelerado/folha.md`)
+estilo aprovada** `02-referencias/<estilo>/folha.md` (show calmo: `show-acelerado/folha.md`; show
+porradeiro de grime/trap/funk com bate-cabeça: `show-porradeiro/folha.md`, exemplo `exemplos/show-porradeiro-*.py`;
+viagem com transição de câmera: `viagem-transicoes/`)
 e, se houver, `03-pedidos/<video>.md` e `02-referencias/<estilo>/notas.md`.
 
 O ciclo é o de um editor de verdade:
@@ -30,6 +32,8 @@ Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
 | `analisar_brutos.py <brutos> <trabalho>` | nota por segundo + folha de quadros de cada clipe; avisa HDR/câmera lenta/rotação |
 | `analisar_musica.py <musica> <json> --png` | seções, energia, mapa (as batidas dele derivam: pra corte use a `grade_batida`) |
 | `grade_batida.py <musica> <json>` | **grade de corte**: colcheia + fase fixas medidas na bateria, semínima (pulso sentido) |
+| `picos_percussao.py <musica> <grade> <json> --de K --ate K` | **onde cortar e pulsar**: picos da percussão da MISTURA (HPSS + onset), em k fracionário, sem grade. Corte e pulso vão nesses k. Funk balançado cai fora da grade; 808/bumbo não marca corte; o que soa é a caixa (BRIME v3-v8 reprovados por "não tá batendo") |
+| `batidas_reais.py <instrumental> <grade> <json> --de K --ate K` | (antigo) força por semicolcheia da grade: quantiza e erra o funk balançado; use `picos_percussao.py` |
 | `separar_voz.py <musica> <pasta>` | `voz.wav` + `instrumental.wav` (MDX-Net ONNX, CPU, ~5 min pra 2:40) |
 | `transcrever.py <arq> <json> [--ini --fim] [--musica]` | letra/fala com tempo por palavra (faster-whisper turbo, CPU). Letra: rodar na `voz.wav` |
 | `encaixar_ao_vivo.py <musica> <letra.json> <clipe> <fala.json> <json> --grade` | **ao vivo da mesma música**: letra acha o trecho, bateria crava compasso a compasso; lista as "tomadas" |
@@ -37,9 +41,11 @@ Python: `ferramentas/.venv/Scripts/python.exe -X utf8`. ffmpeg/ffprobe ficam em
 | `baixar_referencias.py <estilo> <links...>` | baixa referências por link pra `02-referencias/<estilo>/` (+ `links.md`); Instagram vai pra `pendentes-ig.txt` |
 | `storyboard.py <plano.json>` | `storyboard.png`: cena por cena com o quadro REAL (cor, texto, efeito), tempo, layout, o que aparece escrito e o que acontece. ~1 min |
 | `renderizar.py <plano.json> [--previa] [--de --ate]` | gera o mp4 (ver formato do plano abaixo) |
-| `qa_cortes.py <mp4> [--colcheia P]` | **QA que vale**: corte detectado na imagem x batida medida no áudio do próprio mp4 |
+| `qa_cortes_picos.py <plano.json> <mp4>` | **QA que vale**: cada corte do plano x a pancada mais forte em ±0,22 s no áudio do próprio mp4, aguda (HPSS) OU grave (<120 Hz, o "tum" do 808, que ele sente); lista os fora com `<<`. Rodar SEMPRE antes de mandar |
+| `qa_cortes.py <mp4> [--colcheia P]` | (antigo) corte x grade reta: aprova corte que não soa |
 | `analisar_referencia.py <pasta>` | mede estilo de referências (o `cut_on_onset_ratio` dele NÃO prova corte na batida) |
 | `achar_origem_audio.py <edit.mp4> <brutos>` | **edit dele como base**: de qual bruto (e ponto) veio cada segundo do som; rode também no instrumental do edit |
+| `atraso_ao_vivo.py <clipe> <estudio> --ini --fim --estudio-ini` | **ao vivo x estúdio, o atraso exato** (GCC-PHAT na onda, várias janelas, voto). Fluxo de percussão e whisper erram por uma batida (BRIME v4/v5: "não tá no mesmo tempo"). Candidatos a menos de 20 ms são o mesmo pico |
 
 ## Estilo por link (folha de estilo)
 
@@ -210,6 +216,23 @@ Caso real: Tyler, The Creator no Lolla 2026 (`05-trabalho/2026-03-22-show-ring-r
 9. **Final** sem `--previa` (~8-10 min). Apagar prévias/trechos de `06-saida`.
    Avisar por push no fim (ver memória `feedback_notificar_push_fim`).
 
+## Modo `peças` (brechó: ele mostrando roupa na câmera)
+
+Pronto em `exemplos/brecho-pecas.py`: copiar pra `05-trabalho/<video>/`. Sem música e sem storyboard: ele monta em
+cima, então o que importa é a tomada certa de cada peça.
+1. Folha de 1 fps de cada bruto pra achar as peças. Se ele mandou lista, **ela é a fonte da verdade**: cruzar uma por
+   uma, e avisar o que sobrou ou faltou.
+2. **Cada peça UMA vez**, mesmo aparecendo em dois brutos (fica a melhor aparição). Sacola, roupa no fundo e objeto
+   na porta não são peça.
+3. `brecho-pecas.py tiras`: 4 fps com o tempo do bruto. Escolher só tomada PARADA: frente ~1 s, costas ~1 s,
+   etiqueta/detalhe ~1,2 s. Não parou de costas = só a frente.
+4. Render e **olhar o `indice.jpg`** (todas em pé, nenhuma repetida). Mandar a versão leve + o índice: ele responde
+   pelo número ("tira a 12").
+5. Aprovou: `--max` (1080x1920, crf 14). O envio aceita até 30 MB por arquivo; acima disso, dividir entre peças.
+
+Armadilhas: câmera frontal grava espelhado (hflip no vídeo TODO, não só na etiqueta); peça separada pode sair com a
+flag de rotação do bruto e abrir deitada no celular (o script já zera).
+
 ## Modo `falado` / tutorial (ainda não feito; o que já está decidido)
 
 Referência: o reel do @fernandods "Tudo que você precisa pra editar vídeo com
@@ -297,22 +320,54 @@ renderizado em 17 s e encaixado por cima de um take do show com transparência.
 Tempos em segundos da SAÍDA. `planos`: `{t, d, cena, nota, fonte (nome do bruto ou caminho a partir da raiz), ini, zoom:[a,b], curva:'linear|suave|soco',
 foco:[x,y] (ou [[x0,y0],[x1,y1]] = câmera andando), giro, vel (ou [a,b] rampa), reverso, stutter:{trecho,vezes}, pb,
 espelho:'h|caleido', sobrepor:{fonte, ini, opacidade, modo:'tela|mistura', zoom, espelho} (fonte com alfa = motion transparente),
-entrada:'desfoque|chicote|chicote_v|zoom|giro|glitch', moldura:'filmadora', osd:{hora,data,contador_ini,cheia,janela_y}}`;
-foto: `modo:'cheio|polaroide', largura, marca:{caixa:[x0,y0,x1,y1], t0, d}` (marca-texto);
+entrada:'desfoque|chicote|chicote_v|zoom|giro|glitch', saida:'zoom|chicote' (saída mergulhando + entrada:'zoom' no próximo = zoom que leva pra outro lugar),
+espelho:'batida' + batidas:[s relativos] (vira de lado em cada batida), multiplicar:[[t_rel, n]...] (1→2→4→9 cópias na batida),
+scratch:[{t0, t1, amp, forma:'volta'|'vaivem', ciclos}] (a imagem volta/vai e volta junto com o scratch ou reverse do som),
+cartao:{posicoes:[[x,y,escala]...], batidas:[s rel], fundo} (o vídeo vira cartão sem borda sobre ele mesmo desfocado e PULA de posição em cada batida, corte seco; escala>=1 = cheio),
+moldura:'filmadora' (ele REPROVOU no BRIME: não usar), osd:{...}}`;
+foto: `modo:'cheio|polaroide|batida', largura, marca:{caixa:[x0,y0,x1,y1], t0, d}` (marca-texto); `batida` = foto menor (largura, sem borda) que enche a tela em cada `batidas` e volta em `volta` s; com `alterna:true` é corte seco, sem animação, entre menor e cheia a cada batida (o que ele aprovou, "sem fru-fru"; `batidas` = as viradas, a foto entra menor);
 grade: `tipo:'grade', layout:'2x2|3h|2h', celulas:[{fonte, ini, entra, zoom, foco, pb, espelho}]`.
 `efeitos`: flash, brilho, vazamento, tremor, aberracao, pb, escurecer, pulso (zoom de batida), borrao (radial),
-glitch, strobe (`periodo`), inverter, duotone (`sombra`, `luz`) — `t, d, forca, ataque, forma:'cai|sino|cheio'`.
+glitch, strobe (`periodo`), inverter, duotone (`sombra`, `luz`), psicodelico (`ciclos`/s, `cores`: degradê louco trocando de cor várias vezes; ele pediu no scratch) — `t, d, forca, ataque, forma:'cai|sino|cheio'`.
 `camadas`: `[{fonte (MOV com transparência), t, d, ini, opacidade}]` = motion por cima do vídeo todo.
 `textos`: `{t, d, texto, fonte, tam (px em 1080), cor, pos, anim:'pop|escala|subir|deslizar(de)|digitar|letra|piscar|corte',
 sombra, brilho, caixa, contorno, vazado, giro, tremer (px), peso/largura (fonte variável), saida:'sumir'}`.
 `audio`: `faixas` (trechos da música, `parada_fita`), `ao_vivo` (áudio dos clipes, `ganho`), `sfx`
-(obturador, riser, impacto, whoosh, reverso, glitch, telefone; `termina_em` faz o som acabar no `t`), `lufs`.
+(obturador, riser, impacto, whoosh, reverso, glitch, telefone, proximo_audio = blip de "acabou o áudio, vai pro próximo" de mensageiro; `termina_em` faz o som acabar no `t`), `lufs`.
 Plano: `desfocar` (sigma, ou [a,b]) embaça o fundo (ex.: atrás de tela de celular).
 Texto: `janela: 0.88` = letra vazada (o vídeo só aparece dentro das letras, fora escurece 88%); `
 ` no texto = várias linhas.
 Ducking: corte a faixa em trechos com `ganho` diferente e sobreponha `X` s com entrada/saída iguais
 (seno² + cosseno² = volume constante); ver `estudio()`/`ao_vivo()` no roteiro de exemplo.
 `look`: contraste, pretos, teto, quente, sombras_frias, saturacao, halation, grao, grao_tam, vinheta.
+
+**Peças prontas do BRIME** (`05-trabalho/2026-11-27-show-brime/compor.py`), pra copiar num edit novo:
+- `recorte`: o elemento em destaque chega SEM fundo e para na batida, quando o fundo aparece (vira camada por baixo do motion).
+  - `de`: 'direita' | 'esquerda' | 'curva'. A 'curva' sobe de baixo e vira pra esquerda, com rastro de ecos na cor da marca.
+  - `modo` (máscara): 'gente' (BiRefNet, palco escuro, ~4 GB de RAM), 'humano' (u2net_human_seg, leve, camiseta clara), 'ciano' (por cor), 'rembg' (isnet).
+- `foco`: o take com a pessoa acesa e o fundo apagado, sem cor e desfocado ("dá um foque nele"). A máscara é por quadro, com o máximo de ±2 quadros.
+- `lenta`: Live Photo esticada com interpolação.
+- `pip`: take deitado por cima.
+- Marca/logo do artista: comparar com a arte original lado a lado (`logo/boca3.py` = texto em curva dentro de uma forma).
+
+**Transição de câmera (viagem, 30/11/2026)**: `trans: {tipo, dir, d}` no plano que ENTRA. O corte fica no meio,
+escondido no movimento. O motor pega os quadros REAIS do bruto antes do `ini` de B e depois do fim de A.
+- `chicote`: `dir` = esq/dir/cima/baixo. A sai e B vem colado atrás, com borrão de movimento. Manter a mesma
+  direção numa sequência.
+- `mergulho`: zoom pra dentro de A, e B continua aproximando, com borda espelhada.
+- `giro`: rola e continua o giro.
+- `luz` / `escuro`: casar luz, estourando no branco ou no preto.
+- `luma`: B aparece pelas sombras de A.
+
+`d` ~0,33 (chicote) a 0,5 (luz). Modelo: `05-trabalho/viagem-rio/roteiro.py`: corte na batida medida da mistura
+(`batidas-snap.json`), whoosh baixo terminando em cada troca e breque da bateria em câmera lenta.
+
+Viagem com centenas de brutos:
+- `inventario.py` põe tudo em ordem pela hora real (Live Photo pelo EXIF);
+- `folhas.py` faz miniaturas em ordem;
+- `tira.py` faz a linha do tempo dos clipes longos.
+
+MP4 salvo depois (WhatsApp) traz a data de quando foi salvo, não de quando foi filmado: ordenar pelo conteúdo.
 
 ## Armadilhas já vistas
 
