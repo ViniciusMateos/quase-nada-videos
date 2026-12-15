@@ -45,3 +45,6 @@ __pycache__/
 
 # modelos baixados (separação de voz)
 ferramentas/modelos/
+
+# hub de canais (estratégia e roteiros são nossos; o repo é público)
+shorts/
