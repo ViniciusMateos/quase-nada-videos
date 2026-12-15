@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="../assets/gsap.min.js"></script>
+    <script>
+      // abertura v3: o Nokia do clipe do RADDIM vibrando + o player de áudio do clipe tocando o "E aí, hoje qual vai ser?";
+      // na estática o Nokia sai girando e o palhaço do BRIME cai no beat. Tempos do roteiro.py (motion-tempos.json).
+      window.M = {"d": 4.533, "e": 0.0, "hoje": 0.18, "qual": 0.56, "vai": 0.76, "ser": 0.98, "estatica": 1.45, "brime": 2.8, "sesc": 3.233, "sai": 4.1, "q": 0.43473};
+      window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady.cena3d = new Promise((ok, falha) => { window.__pronto3d = ok; window.__falha3d = falha; });
+      (function () {
+        const M = window.M;
+        const cl = (x) => Math.max(0, Math.min(1, x));
+        const eo = (x) => 1 - Math.pow(1 - cl(x), 3);
+        const back = (x) => { x = cl(x); const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+        window.P3D_ESTADO = (t) => {
+          if (t < M.estatica + 0.25) return { vis: 0 };
+          if (t < M.brime) {
+            const u = (t - M.estatica - 0.25) / (M.brime - M.estatica - 0.25);
+            return { s: 0.08 + 0.95 * Math.pow(u, 2.2), ry: (1 - eo(u)) * Math.PI * 8, rx: 0.2 * (1 - u), y: 0.35, brilho: 0.2 + 0.6 * u };
+          }
+          const dt = t - M.brime;
+          const k = dt / M.q;
+          const bat = Math.exp(-((k % 1) * M.q) * 9);
+          if (t < M.sai) {
+            return { s: 1.05 * back(dt / 0.35) + 0.05 * bat, ry: 0.45 * Math.sin(dt * 2.6), rx: -0.08 * bat, y: 0.35 + 0.04 * bat,
+                     brilho: Math.max(Math.exp(-dt * 5), 0.5 * bat) };
+          }
+          const v = (t - M.sai) / (M.d - M.sai);
+          return { s: 1.1 - 0.5 * v, ry: 0.45 * Math.sin(dt * 2.6) + eo(v) * Math.PI * 3, y: 0.35 + 3.2 * Math.pow(v, 1.6), brilho: 0.3 };
+        };
+      })();
+    </script>
+    <style>
+      @font-face { font-family: "Archivo"; src: url("../assets/ArchivoItalic.ttf"); font-weight: 100 900; font-stretch: 62% 125%; font-style: italic; }
+      @font-face { font-family: "VT"; src: url("../assets/VT323-Regular.ttf"); }
+      @font-face { font-family: "Inter"; src: url("../assets/Inter.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+      #c3d { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .abs { position: absolute; }
+      #nokia { left: 230px; top: 560px; width: 620px; filter: drop-shadow(0 30px 40px rgba(0,0,0,0.6)); }
+      /* player de áudio do clipe do RADDIM */
+      .player { left: 90px; top: 1560px; width: 900px; height: 230px; background: #FFFFFF; border-radius: 22px;
+                box-shadow: 0 0 0 3px #E6E6E6, 0 18px 50px rgba(0,0,0,0.45); }
+      .pause { position: absolute; left: 52px; top: 70px; width: 46px; height: 62px; }
+      .pause i { position: absolute; top: 0; width: 16px; height: 62px; background: #8E8E93; border-radius: 3px; }
+      .trilho { position: absolute; left: 140px; top: 96px; width: 520px; height: 10px; background: #E3E3E6; border-radius: 5px; }
+      .cheio { position: absolute; left: 0; top: 0; height: 10px; width: 0; background: #38A8E8; border-radius: 5px; }
+      .bola { position: absolute; left: -16px; top: -11px; width: 32px; height: 32px; background: #38A8E8; border-radius: 50%; }
+      .tt { position: absolute; top: 140px; font-family: Inter; font-weight: 500; font-size: 34px; color: #8E8E93; }
+      .avatar { position: absolute; right: 36px; top: 30px; width: 170px; height: 170px; border-radius: 50%; background: #FFFFFF;
+                box-shadow: 0 0 0 3px #DADADA; overflow: hidden; }
+      .avatar img { position: absolute; left: 10px; top: 22px; width: 150px; }
+      .mic { position: absolute; right: 168px; top: 140px; width: 44px; height: 70px; }
+      #brime { left: 0; top: 1150px; width: 1080px; text-align: center; font-family: Archivo; font-style: italic; font-weight: 800; font-variation-settings: "wght" 800, "wdth" 100;
+               font-size: 228px; line-height: 1; color: #FFD21F; opacity: 0; letter-spacing: 0;
+               text-shadow: 0 14px 40px rgba(0,0,0,0.6); }
+      #sesc { left: 0; top: 1420px; width: 1080px; text-align: center; opacity: 0; }
+      #sesc span { display: inline-block; background: #FFD21F; color: #0A0A0A; font-family: VT; font-size: 92px; line-height: 92px; padding: 4px 26px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4.533" data-width="1080" data-height="1920" data-fps="30">
+      <div id="tela" class="clip abs" data-start="0" data-duration="4.533"><canvas id="c3d" width="1080" height="1920"></canvas></div>
+      <img id="nokia" class="clip abs" data-start="0" data-duration="4.533" src="../assets/nokia.png" />
+      <div id="player" class="clip abs player" data-start="0" data-duration="4.533">
+        <div class="pause"><i style="left:0"></i><i style="left:30px"></i></div>
+        <div class="trilho"><div class="cheio" id="cheio"></div><div class="bola" id="bola"></div></div>
+        <div class="tt" style="left:140px">0:0<span id="s0">0</span><span id="s1" style="display:none">1</span></div>
+        <div class="tt" style="left:572px">10:09</div>
+        <div class="avatar"><img src="../assets/palhaco-preto.png" /></div>
+        <svg class="mic" viewBox="0 0 44 70"><rect x="12" y="2" width="20" height="38" rx="10" fill="#38A8E8"/>
+          <path d="M5 30 Q5 52 22 52 Q39 52 39 30" stroke="#38A8E8" stroke-width="5" fill="none"/><rect x="19" y="52" width="6" height="14" fill="#38A8E8"/></svg>
+      </div>
+      <div id="brime" class="clip abs" data-start="0" data-duration="4.533">BRIME!</div>
+      <div id="sesc" class="clip abs" data-start="0" data-duration="4.533"><span>SESC BELENZINHO</span></div>
+    </div>
+    <script>
+      const M = window.M;
+      const tl = gsap.timeline({ paused: true });
+      // Nokia vibrando (tocando) enquanto a pergunta toca
+      tl.fromTo("#nokia", { y: -900, rotation: -40 }, { y: 0, rotation: -8, duration: 0.3, ease: "power2.in" }, 0);
+      for (let i = 0; i < 14; i++) tl.to("#nokia", { rotation: (i % 2 ? -4 : -12), x: (i % 2 ? 6 : -6), duration: 0.08, ease: "none" }, 0.32 + i * 0.08);
+      // na estática ele sai girando
+      tl.to("#nokia", { x: 900, y: -700, rotation: 260, scale: 0.6, duration: 0.45, ease: "power2.in" }, M.estatica);
+      // o player sobe, toca e desce
+      tl.fromTo("#player", { y: 420 }, { y: 0, duration: 0.25, ease: "power3.out" }, 0);
+      tl.fromTo("#cheio", { width: 0 }, { width: 70, duration: M.estatica, ease: "none" }, 0);
+      tl.fromTo("#bola", { x: 0 }, { x: 70, duration: M.estatica, ease: "none" }, 0);
+      tl.set("#s0", { display: "none" }, 1.0); tl.set("#s1", { display: "inline" }, 1.0);
+      tl.to("#player", { y: 420, duration: 0.3, ease: "power2.in" }, M.estatica);
+      // BRIME! no beat e Sesc Belenzinho (sem data: pedido dele na v3)
+      tl.fromTo("#brime", { opacity: 0, scale: 2.6 }, { opacity: 1, scale: 1, duration: 0.22, ease: "power3.out" }, M.brime);
+      tl.fromTo("#sesc", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, M.sesc);
+      tl.to(["#brime", "#sesc"], { opacity: 0, duration: 0.18, ease: "none" }, M.d - 0.2);
+      tl.to({}, { duration: M.d }, 0);
+      window.__timelines = window.__timelines || {}; window.__timelines["main"] = tl;
+    </script>
+    <script type="module">
+      import { iniciar } from "../assets/palhaco3d.js";
+      iniciar(document.getElementById("c3d"));
+    </script>
+  </body>
+</html>
